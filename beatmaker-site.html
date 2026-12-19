@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>BeatLab – Crée tes beats</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07030f">
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:#07030f;color:#eee8ff;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;line-height:1.5;overflow-x:hidden}
+.bg{position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;background:-webkit-linear-gradient(135deg,#1a0536,#07030f 40%,#021b2e 70%,#2a0630);background:linear-gradient(135deg,#1a0536,#07030f 40%,#021b2e 70%,#2a0630);background-size:300% 300%;-webkit-animation:bgm 14s ease infinite;animation:bgm 14s ease infinite}
+@-webkit-keyframes bgm{0%{background-position:0 0}50%{background-position:100% 100%}100%{background-position:0 0}}
+@keyframes bgm{0%{background-position:0 0}50%{background-position:100% 100%}100%{background-position:0 0}}
+.orb{position:fixed;border-radius:50%;z-index:-1;-webkit-filter:blur(60px);filter:blur(60px);opacity:.45}
+.o1{width:260px;height:260px;background:#ff2bd6;top:-60px;left:-80px;-webkit-animation:fl 9s ease-in-out infinite;animation:fl 9s ease-in-out infinite}
+.o2{width:300px;height:300px;background:#00e5ff;bottom:-100px;right:-100px;-webkit-animation:fl 11s ease-in-out infinite reverse;animation:fl 11s ease-in-out infinite reverse}
+@-webkit-keyframes fl{0%,100%{-webkit-transform:translate(0,0)}50%{-webkit-transform:translate(40px,50px)}}
+@keyframes fl{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,50px)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+nav{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;text-align:center}
+.logo{font-weight:900;font-size:22px;letter-spacing:3px;background:-webkit-linear-gradient(left,#ff2bd6,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.hero{text-align:center;padding:26px 0 10px}
+h1{font-size:34px;line-height:1.1;margin:0 0 12px;font-weight:900}
+h1 span{background:-webkit-linear-gradient(left,#ff2bd6,#ffb300,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.sub{color:#b9aedd;font-size:15px;margin:0 auto 18px;max-width:480px}
+.eq{height:50px;margin:0 auto 18px;text-align:center;white-space:nowrap}
+.eq i{display:inline-block;width:6px;margin:0 2px;height:100%;border-radius:3px;background:-webkit-linear-gradient(bottom,#ff2bd6,#00e5ff);-webkit-transform-origin:bottom;transform-origin:bottom;-webkit-animation:eq 1s ease-in-out infinite;animation:eq 1s ease-in-out infinite}
+@-webkit-keyframes eq{0%,100%{-webkit-transform:scaleY(.15)}50%{-webkit-transform:scaleY(1)}}
+@keyframes eq{0%,100%{transform:scaleY(.15)}50%{transform:scaleY(1)}}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:10px;max-width:380px;margin:0 auto}
+.pad{border:0;padding:0;height:72px;border-radius:14px;color:#fff;font-weight:800;font-size:12px;letter-spacing:1px;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-transition:-webkit-transform .08s;transition:transform .08s;outline:0}
+.pad.on{-webkit-transform:scale(.92);transform:scale(.92);color:#000;border-color:transparent}
+.hint{font-size:12px;color:#8f84b5;margin:10px 0 0}
+.btn{display:inline-block;margin-top:20px;padding:14px 28px;border-radius:30px;color:#fff;text-decoration:none;font-weight:800;background:-webkit-linear-gradient(left,#ff2bd6,#7b2bff);background:linear-gradient(90deg,#ff2bd6,#7b2bff);-webkit-box-shadow:0 0 24px rgba(255,43,214,.6);box-shadow:0 0 24px rgba(255,43,214,.6)}
+section{padding:34px 0 6px}
+h2{font-size:24px;margin:0 0 6px}
+h2:after{content:"";display:block;width:60px;height:4px;border-radius:2px;margin-top:8px;background:-webkit-linear-gradient(left,#ff2bd6,#00e5ff);background:linear-gradient(90deg,#ff2bd6,#00e5ff)}
+.lead{color:#b9aedd;font-size:14px;margin:10px 0 16px}
+.cards{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -6px}
+.card{-webkit-flex:1 1 260px;flex:1 1 260px;margin:6px;padding:16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card h3{margin:0 0 2px;font-size:17px}
+.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#00e5ff}
+.card p{margin:8px 0 0;font-size:13px;color:#cfc6ee}
+.card b{color:#ffb300}
+.feat{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -5px}
+.f{-webkit-flex:1 1 150px;flex:1 1 150px;margin:5px;padding:12px;border-radius:14px;font-size:13px;background:rgba(255,255,255,.05);border-left:3px solid #ff2bd6}
+.f.m{border-left-color:#ffb300}.f.s{border-left-color:#00e5ff}
+.f strong{display:block;font-size:14px}
+.leg{font-size:12px;color:#b9aedd;margin:10px 0 0}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:middle}
+.frame{position:relative;border-radius:20px;padding:3px;background:-webkit-linear-gradient(135deg,#ff2bd6,#00e5ff,#7b2bff);background:linear-gradient(135deg,#ff2bd6,#00e5ff,#7b2bff);-webkit-box-shadow:0 0 40px rgba(123,43,255,.5);box-shadow:0 0 40px rgba(123,43,255,.5)}
+.frame .in{background:#0b0616;border-radius:18px;overflow:hidden;-webkit-overflow-scrolling:touch}
+.credit{text-align:center;color:#b9aedd}
+footer{text-align:center;padding:30px 16px calc(30px + env(safe-area-inset-bottom));color:#6f6595;font-size:12px}
+a{color:#00e5ff}
+@media(min-width:700px){h1{font-size:54px}.pad{height:90px}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="orb o1"></div><div class="orb o2"></div>
+
+<nav><span class="logo">BEATLAB</span></nav>
+
+<div class="wrap">
+<div class="hero">
+<h1>Crée tes beats <span>sans limites</span></h1>
+<p class="sub">Pads, séquenceur, sons de batterie et ambiances : tout se joue du bout des doigts, même sur un vieil iPhone.</p>
+<div class="eq" id="eq"></div>
+<div class="pads" id="pads"></div>
+<p class="hint">Touche les pads pour jouer (active le son de ton iPhone)</p>
+<a class="btn" href="#studio">Ouvrir le studio</a>
+</div>
+
+<section>
+<h2>1. Ce qui existe</h2>
+<p class="lead">Les outils de création de beats les plus utilisés, et ce qu'ils font de mieux.</p>
+<div class="cards">
+<div class="card"><span class="tag">Web, gratuit</span><h3>BandLab</h3><p>Studio complet en ligne : pistes multiples, boucles libres, effets, collaboration. <b>Force :</b> tout-en-un et partage.</p></div>
+<div class="card"><span class="tag">Web</span><h3>Soundtrap</h3><p>Éditeur en ligne avec boucles, instruments virtuels et travail à plusieurs. <b>Force :</b> collaboration en direct.</p></div>
+<div class="card"><span class="tag">Web, gratuit</span><h3>Beat Maker (ButtonBass)</h3><p>Séquenceur à pas, pads et sons prêts à l'emploi. <b>Force :</b> prise en main immédiate.</p></div>
+<div class="card"><span class="tag">Mobile</span><h3>GarageBand / Groovepad</h3><p>Pads tactiles, boucles synchronisées, effets en direct. <b>Force :</b> jeu au doigt, très visuel.</p></div>
+<div class="card"><span class="tag">Logiciel pro</span><h3>FL Studio</h3><p>Séquenceur par pas et piano roll de référence, mixeur complet. <b>Force :</b> vitesse de création du beat.</p></div>
+<div class="card"><span class="tag">Logiciel pro</span><h3>Ableton Live</h3><p>Lancement de clips, automation, effets avancés. <b>Force :</b> improvisation et performance.</p></div>
+</div>
+</section>
+
+<section>
+<h2>2. Bilan des fonctionnalités</h2>
+<p class="lead">Ce qui revient partout, des essentielles aux petits détails qui font la différence.</p>
+<div class="feat">
+<div class="f"><strong>Séquenceur à pas</strong>16 pas, lecture en boucle</div>
+<div class="f"><strong>Pads tactiles</strong>Jouer en direct</div>
+<div class="f"><strong>Tempo (BPM)</strong>Réglage + tap tempo</div>
+<div class="f"><strong>Kits de sons</strong>Kick, snare, hi-hat, clap, 808</div>
+<div class="f"><strong>Volume par piste</strong>Mute et solo</div>
+<div class="f"><strong>Export audio</strong>Télécharger en WAV/MP3</div>
+<div class="f m"><strong>Swing</strong>Groove humain</div>
+<div class="f m"><strong>Métronome</strong>Compteur d'intro</div>
+<div class="f m"><strong>Quantification</strong>Calage sur le rythme</div>
+<div class="f m"><strong>Enregistrement micro</strong>Voix et samples</div>
+<div class="f m"><strong>Sons d'ambiance</strong>Nappes, pluie, vinyle</div>
+<div class="f m"><strong>Effets</strong>Reverb, delay, filtre</div>
+<div class="f s"><strong>Undo / redo</strong>Droit à l'erreur</div>
+<div class="f s"><strong>Sauvegarde auto</strong>Rien ne se perd</div>
+<div class="f s"><strong>Vélocité</strong>Force de chaque frappe</div>
+<div class="f s"><strong>Retour haptique</strong>Vibration/animation au toucher</div>
+<div class="f s"><strong>Visualiseur</strong>Spectre et pas qui s'allument</div>
+<div class="f s"><strong>Mode sombre</strong>Confort en studio</div>
+</div>
+<p class="leg"><b style="background:#ff2bd6"></b>Essentiel<b style="background:#ffb300"></b>Important<b style="background:#00e5ff"></b>Détail qui change tout</p>
+</section>
+
+<section id="studio">
+<h2>3. Le studio</h2>
+<p class="lead">Le Beat Maker de ButtonBass, intégré directement ici.</p>
+<div class="frame"><div class="in">
+<iframe src="https://www.buttonbass.com/BeatMaker.html?embed=1" title="Beat Maker by ButtonBass" width="100%" height="900" style="border:0;max-width:100%;display:block" allow="autoplay; microphone; midi; fullscreen" allowfullscreen loading="lazy"></iframe>
+</div></div>
+<p class="credit" style="font:13px/1.4 sans-serif;margin:8px 0 0"><a href="https://www.buttonbass.com/BeatMaker.html">Beat Maker</a> by ButtonBass</p>
+</section>
+</div>
+
+<footer>BeatLab &middot; Optimisé pour iPhone 6 &middot; Beat Maker &copy; ButtonBass</footer>
+
+<script>
+(function(){
+var eq=document.getElementById('eq'),h='',i;
+for(i=0;i<28;i++){h+='<i style="-webkit-animation-delay:-'+(Math.random()*1).toFixed(2)+'s;animation-delay:-'+(Math.random()*1).toFixed(2)+'s;-webkit-animation-duration:'+(0.6+Math.random()*0.8).toFixed(2)+'s;animation-duration:'+(0.6+Math.random()*0.8).toFixed(2)+'s"></i>';}
+eq.innerHTML=h;
+
+var AC=window.AudioContext||window.webkitAudioContext,ctx=null;
+function unlock(){if(!AC)return;if(!ctx)ctx=new AC();if(ctx.state==='suspended'&&ctx.resume)ctx.resume();}
+function tone(f,d,type,sweep){
+ if(!ctx)return;var o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,t);
+ if(sweep)o.frequency.exponentialRampToValueAtTime(sweep,t+d);
+ g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d);
+}
+function noise(d,hp){
+ if(!ctx)return;var n=ctx.sampleRate*d,b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0),k;
+ for(k=0;k<n;k++)a[k]=(Math.random()*2-1)*(1-k/n);
+ var s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+ s.buffer=b;f.type='highpass';f.frequency.value=hp;g.gain.value=.5;
+ s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();
+}
+var sounds=[
+ ['KICK','#ff2bd6',function(){tone(150,.35,'sine',40)}],
+ ['SNARE','#ffb300',function(){noise(.2,1500);tone(220,.1,'triangle')}],
+ ['HAT','#00e5ff',function(){noise(.06,7000)}],
+ ['CLAP','#7b2bff',function(){noise(.15,1000)}],
+ ['808','#ff2bd6',function(){tone(70,.7,'sine',45)}],
+ ['TOM','#ffb300',function(){tone(200,.3,'sine',90)}],
+ ['PERC','#00e5ff',function(){tone(800,.1,'square',400)}],
+ ['LEAD','#7b2bff',function(){tone(523,.4,'sawtooth')}]
+];
+var box=document.getElementById('pads');
+function mk(idx){
+ var s=sounds[idx],b=document.createElement('button');
+ b.className='pad';b.innerHTML=s[0];
+ function hit(e){
+  if(e&&e.preventDefault)e.preventDefault();
+  unlock();s[2]();
+  b.className='pad on';b.style.background=s[1];b.style.boxShadow='0 0 22px '+s[1];
+  if(navigator.vibrate)navigator.vibrate(10);
+  setTimeout(function(){b.className='pad';b.style.background='';b.style.boxShadow='';},110);
+ }
+ if('ontouchstart' in window){b.addEventListener('touchstart',hit,false);}else{b.addEventListener('mousedown',hit,false);}
+ box.appendChild(b);
+}
+for(i=0;i<sounds.length;i++)mk(i);
+})();
+</script>
+</body>
+</html>
