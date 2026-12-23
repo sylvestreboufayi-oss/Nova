@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://openrouter.ai; base-uri 'none'; form-action 'none'">
 <title>Nova – Assistant IA</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -57,12 +57,22 @@ dialog p{font-size:14px;color:var(--dim)}
 
 <dialog id="settings">
 <h3>Réglages</h3>
-<p>Nova utilise l'IA Gemini de Google. Crée ta clé sur <b>aistudio.google.com/apikey</b> (offre gratuite avec limites), puis colle-la ici. Elle reste dans ce navigateur et n'est envoyée qu'à Google. En offre gratuite, Google peut utiliser tes messages : n'écris rien de confidentiel.</p>
-<label for="key">Clé API</label><input id="key" type="password" autocomplete="off">
+<label for="provider">Service d'IA</label>
+<select id="provider"><option value="gemini">Google Gemini</option><option value="openrouter">OpenRouter</option></select>
+<div id="gBox">
+<p>Clé à créer sur <b>aistudio.google.com/apikey</b>.</p>
+<label for="key">Clé API Gemini</label><input id="key" type="password" autocomplete="off">
 <label for="model">Modèle</label>
 <select id="model"><option>gemini-3.8-flash</option><option>gemini-4-hydrogen</option><option>gemini-3.5-flash-lite</option></select>
+</div>
+<div id="oBox">
+<p>Clé à créer sur <b>openrouter.ai/settings/keys</b>.</p>
+<label for="orKey">Clé API OpenRouter</label><input id="orKey" type="password" autocomplete="off">
+<label for="orModel">Modèle (openrouter/free = modèle gratuit automatique)</label><input id="orModel" autocomplete="off" autocapitalize="off">
+</div>
+<p>Les clés restent dans ce navigateur et ne sont envoyées qu'au service choisi. Les offres gratuites ont des limites et tes messages peuvent être enregistrés : n'écris rien de confidentiel.</p>
 <label for="persona">Consignes pour l'IA</label><textarea id="persona" rows="3"></textarea>
-<div class="row" style="margin-top:12px"><button id="forget">Effacer la clé</button><span style="flex:1"></span><button id="save" class="primary">Enregistrer</button></div>
+<div class="row" style="margin-top:12px"><button id="forget">Effacer les clés</button><span style="flex:1"></span><button id="save" class="primary">Enregistrer</button></div>
 </dialog>
 
 <dialog id="history"><h3>Discussions</h3><div id="list"></div><div class="row" style="margin-top:12px"><button id="closeHist">Fermer</button></div></dialog>
@@ -72,6 +82,8 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('nova_'+k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem('nova_'+k,JSON.stringify(v))}catch{}};
 let cfg=load('cfg',{key:'',model:'gemini-3.8-flash',persona:'Tu es Nova, un assistant utile et honnête. Réponds en français sauf demande contraire.'});
+cfg={provider:'gemini',orKey:'',orModel:'openrouter/free',...cfg};
+const activeKey=()=>cfg.provider==='openrouter'?cfg.orKey:cfg.key;
 let chats=load('chats',[]), cur=null, image=null, ctrl=null;
 
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -132,11 +144,36 @@ async function ask(msgs,model,onText,signal){
     if(done)return full;
   }
 }
+async function askOpenRouter(msgs,onText,signal){
+  const messages=[{role:'system',content:cfg.persona||'Tu es Nova.'},...msgs.map(m=>({
+    role:m.role==='model'?'assistant':'user',
+    content:m.parts.some(p=>p.inline_data)
+      ?m.parts.map(p=>p.inline_data?{type:'image_url',image_url:{url:'data:'+p.inline_data.mime_type+';base64,'+p.inline_data.data}}:{type:'text',text:p.text})
+      :textOf(m)}))];
+  const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+    method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.orKey},
+    body:JSON.stringify({model:cfg.orModel||'openrouter/free',messages,stream:true})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||'Erreur '+res.status)}
+  const reader=res.body.getReader(),dec=new TextDecoder();let buf='',full='';
+  for(;;){
+    const {done,value}=await reader.read();
+    buf+=dec.decode(value,{stream:!done});
+    const lines=buf.split('\n');buf=done?'':lines.pop();
+    for(const l of lines){
+      if(!l.startsWith('data:')||l.includes('[DONE]'))continue;
+      const j=JSON.parse(l.slice(5));
+      if(j.error)throw new Error(j.error.message);
+      full+=j.choices?.[0]?.delta?.content||'';
+      onText(full);
+    }
+    if(done)return full;
+  }
+}
 async function send(){
   if(ctrl){ctrl.abort();return}
   const text=$('input').value.trim();
   if(!text&&!image)return;
-  if(!cfg.key){openSettings();return}
+  if(!activeKey()){openSettings();return}
   if(!cur){cur={id:Date.now(),title:(text||'Image').slice(0,40),msgs:[]};chats.unshift(cur)}
   const chat=cur,parts=[];
   if(image)parts.push({inline_data:image});
@@ -150,10 +187,13 @@ async function send(){
   let error='';
   try{
     // Si le modèle est indisponible ou saturé, on essaie les autres
+    if(cfg.provider==='openrouter') await askOpenRouter(history,onText,ctrl.signal);
+    else{
     const models=[cfg.model,...[...$('model').options].map(o=>o.value).filter(m=>m!==cfg.model)];
     for(const [i,m] of models.entries()){
       try{await ask(history,m,onText,ctrl.signal);break}
       catch(e){if(i===models.length-1||reply.parts[0].text||![404,429,500,503].includes(e.status))throw e}
+    }
     }
     if(!reply.parts[0].text)error='Réponse vide ou bloquée. Reformule ta question.';
   }catch(e){if(e.name!=='AbortError')error=e.message}
@@ -166,7 +206,8 @@ async function send(){
 }
 function grow(){const i=$('input');i.style.height='auto';i.style.height=i.scrollHeight+'px'}
 function setImage(v){image=v;$('preview').textContent=v?'🖼 Image jointe (touche 🖼 pour la remplacer)':''}
-function openSettings(){$('key').value=cfg.key;$('model').value=cfg.model;$('persona').value=cfg.persona;$('settings').showModal()}
+function openSettings(){$('key').value=cfg.key;$('model').value=cfg.model;$('persona').value=cfg.persona;$('provider').value=cfg.provider;$('orKey').value=cfg.orKey;$('orModel').value=cfg.orModel;showBox();$('settings').showModal()}
+function showBox(){const o=$('provider').value==='openrouter';$('oBox').hidden=!o;$('gBox').hidden=o}
 function newChat(){ctrl?.abort();cur=null;setImage(null);render()}
 function showHistory(){
   const l=$('list');l.textContent=chats.length?'':'Aucune discussion.';
@@ -184,8 +225,8 @@ $('setBtn').onclick=openSettings;
 $('newBtn').onclick=newChat;
 $('histBtn').onclick=showHistory;
 $('closeHist').onclick=()=>$('history').close();
-$('save').onclick=()=>{cfg={key:$('key').value.trim(),model:$('model').value,persona:$('persona').value.trim()};store('cfg',cfg);$('settings').close()};
-$('forget').onclick=()=>{cfg.key='';$('key').value='';store('cfg',cfg)};
+$('save').onclick=()=>{cfg={provider:$('provider').value,orKey:$('orKey').value.trim(),orModel:$('orModel').value.trim()||'openrouter/free',key:$('key').value.trim(),model:$('model').value,persona:$('persona').value.trim()};store('cfg',cfg);$('settings').close()};
+$('forget').onclick=()=>{cfg.key=cfg.orKey='';$('key').value=$('orKey').value='';store('cfg',cfg)};
 $('imgBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -198,6 +239,7 @@ $('file').onchange=async e=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('micBtn').hidden=true;
 else $('micBtn').onclick=()=>{const r=new SR();r.lang='fr-FR';r.onresult=e=>{$('input').value+=($('input').value?' ':'')+e.results[0][0].transcript;grow()};r.onend=()=>$('micBtn').classList.remove('primary');r.start();$('micBtn').classList.add('primary')};
+$('provider').onchange=showBox;
 render();
 </script>
 </body>
